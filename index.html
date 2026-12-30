@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tuskers Den — Restaurant Menu</title>
+  <style>
+    :root{--g:#1f4d3a;--g2:#2e6b51;--bg:#f6f3ea;--card:#fff;--ink:#1d2a22;--mut:#66756b;--line:#e4e0d3;--gold:#b88a2e}
+    *{box-sizing:border-box}
+    body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Bengali",Arial,sans-serif;font-size:16px}
+    header{background:var(--g);color:#fff;text-align:center;padding:18px 16px 14px}
+    header img{max-width:170px;max-height:80px;display:block;margin:0 auto 6px;filter:brightness(0) invert(1)}
+    header h1{margin:4px 0 0;font-size:22px;font-weight:700;letter-spacing:.3px}
+    header .sub{opacity:.85;font-size:14px;margin-top:2px}
+    .bar{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:10px 16px 8px}
+    .row{display:flex;gap:8px;align-items:center;max-width:760px;margin:0 auto}
+    .search{flex:1;min-width:0;padding:10px 12px;border:1px solid #cfd6cc;border-radius:10px;font-size:16px;background:#fff}
+    .lang{display:flex;border:1px solid var(--g);border-radius:10px;overflow:hidden;flex:none}
+    .lang button{border:0;background:#fff;color:var(--g);padding:9px 12px;font-size:15px;cursor:pointer}
+    .lang button.on{background:var(--g);color:#fff}
+    .chips{display:flex;gap:6px;overflow-x:auto;max-width:760px;margin:8px auto 0;padding-bottom:2px;scrollbar-width:none}
+    .chips::-webkit-scrollbar{display:none}
+    .chip{flex:none;border:1px solid #cfd6cc;background:#fff;border-radius:999px;padding:6px 12px;font-size:14px;color:var(--ink);cursor:pointer;white-space:nowrap}
+    .chip.on{background:var(--g);border-color:var(--g);color:#fff}
+    main{max-width:760px;margin:0 auto;padding:6px 16px 24px}
+    section{margin-top:18px;scroll-margin-top:110px}
+    h2{font-size:18px;color:var(--g);margin:0 0 6px;padding-bottom:4px;border-bottom:2px solid var(--gold);display:inline-block}
+    .it{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:10px 0;border-bottom:1px dashed var(--line)}
+    .it:last-child{border-bottom:0}
+    .nm{flex:1;min-width:0}
+    .nm .alt{display:block;color:var(--mut);font-size:13px;margin-top:2px}
+    .pr{font-weight:700;white-space:nowrap;color:var(--g)}
+    .card{background:var(--card);border-radius:14px;padding:4px 14px;box-shadow:0 1px 2px rgba(0,0,0,.05)}
+    .live{max-width:760px;margin:10px auto 0;padding:0 16px;font-size:14px;color:var(--mut)}
+    .live b{color:var(--g)}
+    .it.off .nm>b,.it.off .pr{color:#767f79;text-decoration:line-through;font-weight:400}
+    .nm>b{font-weight:400}
+    .na{display:inline-block;margin-top:4px;font-size:13px;font-weight:700;color:#a3301f;background:#fbeae6;border-radius:6px;padding:3px 8px}
+    .tm{font-size:13px;color:var(--mut);margin:0 0 6px}
+    .only{display:flex;align-items:center;gap:8px;max-width:760px;margin:8px auto 0;font-size:15px;min-height:32px}
+    .only input{width:20px;height:20px;accent-color:var(--g)}
+    .empty{text-align:center;color:var(--mut);padding:30px 0}
+    footer{text-align:center;color:var(--mut);font-size:13px;padding:6px 16px 28px;line-height:1.6}
+  </style>
+</head>
+<body>
+  <header>
+    <img id="logo" alt="" style="display:none">
+    <h1 id="t_name"></h1>
+    <div class="sub" id="t_sub">Restaurant Menu</div>
+  </header>
+  <div class="bar">
+    <div class="row">
+      <input class="search" id="q" type="search" placeholder="Search dishes" aria-label="Search dishes">
+      <div class="lang" role="group" aria-label="Language"><button id="l_en" class="on">English</button><button id="l_bn">বাংলা</button></div>
+    </div>
+    <div class="chips" id="chips"></div>
+    <label class="only"><input type="checkbox" id="only"> <span id="t_only"></span></label>
+  </div>
+  <div class="live" id="live" role="status"></div>
+  <main id="main"><div class="empty" id="loading">Loading menu…</div></main>
+  <footer id="foot"></footer>
+  <script>
+  /* Public menu: reads only the read-only "public menu" sheet kept up to date by the Tuskers Den app. */
+  var MENU_SHEET_ID = '19Ao4C1QXS3OY3sGlYU97OwZAkpA5onHKDa4csWbg66I';
+  var D = { name: 'Tuskers Den Forest Resort', cats: [], phone: '', address: '' };
+  var T = {
+    en: { sub: 'Restaurant Menu', search: 'Search dishes', all: 'All', none: 'No dishes match your search.', gst: 'Prices in ₹. 5% GST extra on the bill.', call: 'To order, call',
+      only: 'Show only what is available now', na: 'Not available now', back: 'back at ', serve: 'Served ', live: 'Live menu', at: 'checked at ', old: 'No internet: this list may be old', tom: 'tomorrow ' },
+    bn: { sub: 'রেস্টুরেন্ট মেনু', search: 'খাবার খুঁজুন', all: 'সব', none: 'কোনো খাবার পাওয়া যায়নি।', gst: 'দাম ₹-এ। বিলে ৫% GST আলাদা যোগ হবে।', call: 'অর্ডারের জন্য ফোন করুন',
+      only: 'শুধু যা এখন পাওয়া যাচ্ছে', na: 'এখন পাওয়া যাচ্ছে না', back: 'আবার পাওয়া যাবে ', serve: 'পরিবেশনের সময় ', live: 'লাইভ মেনু', at: 'দেখা হয়েছে ', old: 'ইন্টারনেট নেই: এই তালিকা পুরনো হতে পারে', tom: 'আগামীকাল ' }
+  };
+  var lang = 'en', cat = '', only = false, checked = '', stale = false;
+  try { if (localStorage.getItem('td_menu_lang') === 'bn') lang = 'bn'; } catch (e) {}
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function price(p) { return '₹' + (Math.round(p * 100) / 100).toLocaleString('en-IN'); }
+  function id(c) { return 'c_' + c.replace(/[^A-Za-z0-9]+/g, '_'); }
+  /* Available now: an item can be switched off by the restaurant (o, until u), and a category can have serving times (t). India time. */
+  function now() { return new Date(Date.now() + 19800000).toISOString().slice(0, 16).replace('T', ' '); }
+  function t12(t) { var h = Number(t.slice(0, 2)); return (h % 12 || 12) + ':' + t.slice(3, 5) + (h < 12 ? ' AM' : ' PM'); }
+  function when(u) { var d = u.slice(0, 10), n = now().slice(0, 10), m = new Date(Date.now() + 19800000 + 864e5).toISOString().slice(0, 10); return (d === n ? '' : d === m ? T[lang].tom : d.slice(8) + '/' + d.slice(5, 7) + ' ') + t12(u.slice(11, 16)); }
+  function serving(c) { var h = now().slice(11); return !c.t || c.t.split(',').some(function (x) { var p = x.trim().split('-'); return h >= p[0] && h < p[1]; }); }
+  function times(c) { return c.t.split(',').map(function (x) { var p = x.trim().split('-'); return t12(p[0]) + ' – ' + t12(p[1]); }).join(', '); }
+  function isOff(i) { return !!i.o && !(i.u && i.u <= now()); }
+  function render() {
+    var t = T[lang], q = document.getElementById('q').value.trim().toLowerCase();
+    document.documentElement.lang = lang === 'bn' ? 'bn' : 'en';
+    document.getElementById('t_name').textContent = D.name;
+    document.getElementById('t_sub').textContent = t.sub;
+    document.getElementById('q').placeholder = t.search;
+    document.getElementById('t_only').textContent = t.only;
+    document.getElementById('live').innerHTML = stale ? esc(t.old) : '<b>●</b> ' + esc(t.live) + (checked ? ' · ' + esc(t.at) + esc(t12(checked)) : '');
+    document.getElementById('l_en').className = lang === 'en' ? 'on' : '';
+    document.getElementById('l_bn').className = lang === 'bn' ? 'on' : '';
+    document.getElementById('chips').innerHTML = '<button class="chip' + (cat ? '' : ' on') + '" data-c="">' + esc(t.all) + '</button>' +
+      D.cats.map(function (c) { return '<button class="chip' + (cat === c.c ? ' on' : '') + '" data-c="' + esc(c.c) + '">' + esc(c.c) + '</button>'; }).join('');
+    var html = D.cats.filter(function (c) { return !cat || c.c === cat; }).map(function (c) {
+      var srv = serving(c), items = c.items.filter(function (i) { return (!only || (srv && !isOff(i))) && (!q || (i.n + ' ' + i.b + ' ' + c.c).toLowerCase().indexOf(q) >= 0); });
+      if (!items.length) return '';
+      return '<section id="' + id(c.c) + '"><h2>' + esc(c.c) + '</h2>' + (c.t ? '<div class="tm">' + esc(t.serve + times(c)) + '</div>' : '') + '<div class="card">' + items.map(function (i) {
+        var main = lang === 'bn' && i.b ? i.b : i.n, alt = lang === 'bn' && i.b ? i.n : '';
+        var off = isOff(i), note = off ? t.na + (i.u ? ' · ' + t.back + when(i.u) : '') : srv ? '' : t.na + ' · ' + t.serve + times(c);
+        return '<div class="it' + (note ? ' off' : '') + '"><div class="nm"><b>' + esc(main) + '</b>' + (alt ? '<span class="alt">' + esc(alt) + '</span>' : '') + (note ? '<div><span class="na">' + esc(note) + '</span></div>' : '') + '</div><div class="pr">' + price(i.p) + '</div></div>';
+      }).join('') + '</div></section>';
+    }).join('');
+    document.getElementById('main').innerHTML = html || '<div class="empty">' + esc(t.none) + '</div>';
+    document.getElementById('foot').innerHTML = esc(t.gst) + (D.phone ? '<br>' + esc(t.call) + ' ' + esc(D.phone) : '') + (D.address ? '<br>' + esc(D.address) : '');
+  }
+  document.getElementById('chips').onclick = function (e) {
+    var b = e.target.closest('.chip'); if (!b) return;
+    cat = b.getAttribute('data-c'); render(); window.scrollTo({ top: 0 });
+  };
+  document.getElementById('q').oninput = render;
+  document.getElementById('only').onchange = function () { only = this.checked; render(); };
+  function setLang(l) { lang = l; try { localStorage.setItem('td_menu_lang', l); } catch (e) {} render(); }
+  document.getElementById('l_en').onclick = function () { setLang('en'); };
+  document.getElementById('l_bn').onclick = function () { setLang('bn'); };
+  var loaded = false;
+  function loadMenu() {
+    var cb = '__menu' + Date.now(), s = document.createElement('script'), done = false;
+    window[cb] = function (r) {
+      done = true; delete window[cb]; s.remove();
+      try {
+        var cell = function (i) { var row = r.table.rows[i]; return row && row.c && row.c[0] && row.c[0].v != null ? String(row.c[0].v) : ''; };
+        var n = parseInt(cell(0), 10) || 0, json = ''; if (!n) throw new Error('empty');
+        for (var i = 0; i < n; i++) json += cell(3 + i);
+        D = JSON.parse(json); loaded = true; stale = false; checked = now().slice(11);
+        var logo = cell(1);
+        if (/^data:image\//.test(logo)) { var im = document.getElementById('logo'); im.src = logo; im.style.display = 'block'; }
+        render();
+      } catch (e) { fail(); }
+    };
+    function fail() { if (loaded) { stale = true; render(); return; } document.getElementById('main').innerHTML = '<div class="empty">The menu could not be loaded. Please check your internet connection and refresh, or ask our staff for the printed menu.</div>'; }
+    s.onerror = fail;
+    setTimeout(function () { if (!done) fail(); }, 15000);
+    s.src = 'https://docs.google.com/spreadsheets/d/' + MENU_SHEET_ID + '/gviz/tq?tqx=out:json;responseHandler:' + cb + '&sheet=Data&headers=0&tq=' + encodeURIComponent('select A') + '&_=' + Date.now();
+    document.head.appendChild(s);
+  }
+  document.getElementById('t_name').textContent = D.name;
+  loadMenu();
+  setInterval(function () { if (!document.hidden) loadMenu(); }, 60000);   // live: looks again every minute while the page is open
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) loadMenu(); });
+  </script>
+</body>
+</html>
